@@ -30,6 +30,9 @@ final class ResourceDefinition
         public readonly array $fields,
         public readonly ?string $orderBy = null,
         public readonly bool $creatable = true,
+        public readonly bool $writable = true,
+        public readonly bool $newestFirst = false,
+        public readonly ?int $perPage = null,
     ) {}
 
     /**
@@ -59,6 +62,9 @@ final class ResourceDefinition
             fields: array_values($fields),
             orderBy: is_string($declaration['order_by'] ?? null) ? $declaration['order_by'] : null,
             creatable: (bool) ($declaration['creatable'] ?? true),
+            writable: (bool) ($declaration['writable'] ?? true),
+            newestFirst: ($declaration['order_direction'] ?? 'asc') === 'desc',
+            perPage: is_int($declaration['per_page'] ?? null) && $declaration['per_page'] > 0 ? $declaration['per_page'] : null,
         );
     }
 
@@ -87,7 +93,7 @@ final class ResourceDefinition
     {
         $model = $this->newModel();
 
-        return $model->newQuery()->orderBy($this->orderBy ?? $model->getKeyName());
+        return $model->newQuery()->orderBy($this->orderBy ?? $model->getKeyName(), $this->newestFirst ? 'desc' : 'asc');
     }
 
     /**

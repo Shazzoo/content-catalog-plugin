@@ -30,6 +30,25 @@ final class BuiltInResources
                     ['name' => 'privacy_note', 'type' => 'textarea'],
                     ['name' => 'fields', 'type' => 'repeater', 'required' => true],
                 ],
+            ], [
+                'key' => 'submissions',
+                'label' => 'Contact submissions',
+                'model' => 'Shazzoo\\ContactForm\\Models\\ContactSubmission',
+                'order_by' => 'created_at',
+                'order_direction' => 'desc',
+                'per_page' => 50,
+                // Sent by visitors; the API only reads them. The IP address stays out.
+                'writable' => false,
+                'fields' => [
+                    ['name' => 'contact_form_id', 'type' => 'number'],
+                    ['name' => 'name', 'type' => 'text'],
+                    ['name' => 'email', 'type' => 'text'],
+                    ['name' => 'subject', 'type' => 'text'],
+                    ['name' => 'page_url', 'type' => 'text'],
+                    ['name' => 'locale', 'type' => 'text'],
+                    ['name' => 'data', 'type' => 'json'],
+                    ['name' => 'read_at', 'type' => 'text'],
+                ],
             ]],
             'shazzoo/employees' => [[
                 'key' => 'employees',

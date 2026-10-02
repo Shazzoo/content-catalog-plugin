@@ -4,9 +4,11 @@ namespace Shazzoo\ContentCatalogApi\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Shazzoo\ContentCatalogApi\Actions\StoreMedia;
 use Shazzoo\ContentCatalogApi\Actions\WritePage;
 use Shazzoo\ContentCatalogApi\Actions\WriteResource;
 use Shazzoo\ContentCatalogApi\Http\Requests\ResourceWriteRequest;
+use Shazzoo\ContentCatalogApi\Http\Requests\StoreMediaRequest;
 use Shazzoo\ContentCatalogApi\Http\Requests\StorePageRequest;
 use Shazzoo\ContentCatalogApi\Http\Requests\UpdatePageRequest;
 use Shazzoo\ContentCatalogApi\Support\ContentCatalogApiGuard;
@@ -33,6 +35,7 @@ final class ContentCatalogController
         private readonly ResourceTransformer $records,
         private readonly WriteResource $resourceWriter,
         private readonly TemplateCatalog $templates,
+        private readonly StoreMedia $media,
     ) {}
 
     public function handle(?string $locale, ?string $slug): JsonResponse
@@ -131,15 +134,46 @@ final class ContentCatalogController
         return $this->write($request, $page, 'content-catalog.page.update');
     }
 
+    public function storeMedia(StoreMediaRequest $request): JsonResponse
+    {
+        abort_unless(class_exists(ResourceTransformer::MEDIA_MODEL), 404);
+
+        $media = $this->media->store($request->file('file'), $request->input('alt'), $request->input('title'));
+        $this->logger->log($request, 'content-catalog.media.create');
+
+        return response()->json(['data' => [
+            'id' => $media->getKey(),
+            'url' => $media->url,
+            'alt' => $media->alt,
+            'width' => $media->width,
+            'height' => $media->height,
+        ]], 201);
+    }
+
     public function resourceIndex(Request $request, string $plugin, string $resource): JsonResponse
     {
         $definition = $this->resource($plugin, $resource);
 
-        return $this->readResponse(
-            $request,
-            $this->records->collection($definition, $definition->query()->get()),
-            'content-catalog.resource.read',
-        );
+        if ($definition->perPage === null) {
+            return $this->readResponse(
+                $request,
+                $this->records->collection($definition, $definition->query()->get()),
+                'content-catalog.resource.read',
+            );
+        }
+
+        $page = $definition->query()->paginate($definition->perPage);
+        $this->logger->log($request, 'content-catalog.resource.read');
+
+        return response()->json([
+            'data' => $this->records->collection($definition, $page->items()),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'per_page' => $page->perPage(),
+                'total' => $page->total(),
+            ],
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function resourceShow(Request $request, string $plugin, string $resource, string $id): JsonResponse

@@ -32,6 +32,7 @@ final class ContentCatalogApiServiceProvider extends ServiceProvider
                 Route::get('/templates/{template}', [ContentCatalogController::class, 'showTemplate'])->name('templates.show');
                 Route::get('/plugins', [ContentCatalogController::class, 'plugins'])->name('plugins.index');
                 Route::get('/plugins/{plugin}', [ContentCatalogController::class, 'showPlugin'])->name('plugins.show');
+                Route::post('/media', [ContentCatalogController::class, 'storeMedia'])->name('media.store');
                 Route::post('/pages', [ContentCatalogController::class, 'store'])
                     ->name('pages.store');
                 Route::put('/pages/{page}', [ContentCatalogController::class, 'replace'])

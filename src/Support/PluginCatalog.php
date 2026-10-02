@@ -70,17 +70,23 @@ final class PluginCatalog
     /** @return array<string, mixed> */
     private function resource(string $pluginSlug, ResourceDefinition $resource): array
     {
-        $items = $resource->hasTable()
-            ? $this->transformer->collection($resource, $resource->query()->get())
-            : [];
-
-        return [
+        $payload = [
             'key' => $resource->key,
             'label' => $resource->label,
             'endpoint' => "/api/content-catalog/plugins/{$pluginSlug}/resources/{$resource->key}",
             'fields' => $resource->publicFields(),
-            'items_count' => count($items),
-            'items' => $items,
         ];
+
+        // A paginated resource is only counted here; its records are read
+        // page by page from its endpoint.
+        if ($resource->perPage !== null) {
+            return [...$payload, 'items_count' => $resource->hasTable() ? $resource->query()->count() : 0];
+        }
+
+        $items = $resource->hasTable()
+            ? $this->transformer->collection($resource, $resource->query()->get())
+            : [];
+
+        return [...$payload, 'items_count' => count($items), 'items' => $items];
     }
 }

@@ -54,8 +54,9 @@ writes). It ends up in the request log and helps you tell callers apart.
 | `POST` | `/api/content-catalog/plugins/{plugin}/resources/{resource}` | Create a record |
 | `PUT` | `/api/content-catalog/plugins/{plugin}/resources/{resource}/{id}` | Replace a record (full payload) |
 | `PATCH` | `/api/content-catalog/plugins/{plugin}/resources/{resource}/{id}` | Update the fields you send |
+| `POST` | `/api/content-catalog/media` | Upload an image to the media library |
 
-Every response wraps its payload in `data`. Lists are not paginated.
+Every response wraps its payload in `data`. Lists are not paginated, except resources declared with `per_page`.
 
 ## Blocks
 
@@ -326,6 +327,9 @@ A plugin exposes resources by listing them under `api_resources` in its
 | `label` | no | Display name; defaults to the key in headline case |
 | `order_by` | no | Column to sort lists by; defaults to the primary key |
 | `creatable` | no | `false` for a resource that can only be edited, such as a settings row. Defaults to `true` |
+| `order_direction` | no | `desc` to list newest first. Defaults to `asc` |
+| `per_page` | no | Paginate the list: `?page=2`, with `meta` (`current_page`, `last_page`, `per_page`, `total`) next to `data`. The plugin overview then shows only `items_count`, not the records. Defaults to no pagination |
+| `writable` | no | `false` for a read-only resource: `POST`, `PUT` and `PATCH` return `405`. Defaults to `true` |
 
 Each field has a `name` (the model attribute) and a `type`. Optional keys:
 `required`, `default`, `unique` (unique in the model's table), `options` and
@@ -376,6 +380,7 @@ package:
 | Plugin | Resource | Fields |
 | --- | --- | --- |
 | `shazzoo/contact-form` | `contact_forms` | `name`, `key` (unique), `locale`, `subject_prefix`, `button_label`, `success_message`, `privacy_note`, `fields` |
+| `shazzoo/contact-form` | `submissions` | `contact_form_id`, `name`, `email`, `subject`, `page_url`, `locale`, `data` (json, the answers), `read_at`. Read only, newest first, 50 per page |
 | `shazzoo/employees` | `employees` | `locale`, `translation_key`, `image_id` (media), `name`, `role`, `skills` (tags), `sort_order` |
 | `shazzoo/content-catalog-api` | `navigations` | `title`, `slug` (unique), `translation_key`, `locale`, `items` (json) |
 | `shazzoo/content-catalog-api` | `settings` | `settings` (json, merged, script fields hidden). Edit only |
@@ -389,11 +394,32 @@ The three custom script settings (`custom_head_scripts`,
 `custom_body_start_scripts`, `custom_body_end_scripts`) put raw code on every
 page and can only be changed in the admin.
 
-The recipient of a contact form is deliberately not exposed. Of the Strategy
+The recipient of a contact form and the IP address of a submission are
+deliberately not exposed. Of the Strategy
 Engine settings only the templates are: the overview and article pages use
 the chosen template with these settings. The AI and route settings stay out
 of the API. A plugin that
 declares its own `api_resources` replaces its built-in declaration.
+
+## Media
+
+Upload an image as `multipart/form-data` to use its id in a `media` field or
+a block:
+
+```http
+POST /api/content-catalog/media
+Content-Type: multipart/form-data
+
+file=@team.jpg
+alt=Het team op kantoor
+purpose=employee photo
+```
+
+- `file` is required: JPG, PNG, WebP or GIF, up to the media library's
+  `max_size`. SVG is refused.
+- `alt` and `title` are optional.
+- Returns `201` with `id`, `url`, `alt`, `width` and `height`.
+- Returns `404` when the site has no media library.
 
 ## Conflicts
 

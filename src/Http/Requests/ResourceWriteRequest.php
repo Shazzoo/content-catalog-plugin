@@ -38,6 +38,10 @@ final class ResourceWriteRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if (! $this->definition()->writable) {
+            throw new MethodNotAllowedHttpException(['GET'], 'This resource is read-only.');
+        }
+
         if ($this->isMethod('post') && ! $this->definition()->creatable) {
             throw new MethodNotAllowedHttpException(['GET', 'PUT', 'PATCH'], 'This resource cannot be created through the API.');
         }
