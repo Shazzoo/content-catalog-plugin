@@ -136,8 +136,6 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
     {
         return $table
             ->query(ContentCatalogApiRequestLog::query())
-            ->heading('API usage logs')
-            ->description('Successful authenticated requests. Raw API keys are never stored.')
             ->defaultSort('requested_at', 'desc')
             ->columns([
                 TextColumn::make('requested_at')->label('Used at')->dateTime()->sortable(),
