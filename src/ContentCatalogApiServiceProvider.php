@@ -19,6 +19,7 @@ final class ContentCatalogApiServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(dirname(__DIR__).'/database/migrations');
         $this->loadViewsFrom(dirname(__DIR__).'/resources/views', 'content-catalog-api');
+        $this->loadTranslationsFrom(dirname(__DIR__).'/lang', 'content-catalog-api');
 
         Route::middleware(['api', EnsureContentCatalogApiAccess::class])
             ->prefix('api/content-catalog')

@@ -38,7 +38,7 @@ writes). It ends up in the request log and helps you tell callers apart.
 
 | Method | Path | What it does |
 | --- | --- | --- |
-| `GET` | `/api/content-catalog` | Blocks, templates, pages and plugins in one response |
+| `GET` | `/api/content-catalog` | Blocks, templates, pages, plugins and a list of these endpoints in one response |
 | `GET` | `/api/content-catalog/blocks` | Block catalog: every block type and its fields |
 | `GET` | `/api/content-catalog/templates` | Page templates of the active theme and their settings fields |
 | `GET` | `/api/content-catalog/templates/{key}` | One template |

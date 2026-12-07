@@ -4,6 +4,8 @@ namespace Shazzoo\ContentCatalogApi\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Route as RouteRegistry;
 use Shazzoo\ContentCatalogApi\Actions\StoreMedia;
 use Shazzoo\ContentCatalogApi\Actions\WritePage;
 use Shazzoo\ContentCatalogApi\Actions\WriteResource;
@@ -24,6 +26,29 @@ use Shazzoo\ContentStudioCore\Support\Blocks\BlockCatalog;
 
 final class ContentCatalogController
 {
+    /**
+     * @var array<string, string>
+     */
+    private const ENDPOINT_DESCRIPTIONS = [
+        'content-catalog-api.index' => 'Overview of blocks, templates, pages, plugins and these endpoints. Every request may send a short purpose (query string for GET, body for writes) for the request log.',
+        'content-catalog-api.blocks.index' => 'Block types and their fields. Use only these types and fields in page blocks.',
+        'content-catalog-api.pages.index' => 'All pages with their blocks.',
+        'content-catalog-api.pages.show' => 'One page.',
+        'content-catalog-api.templates.index' => 'Page templates and their settings fields.',
+        'content-catalog-api.templates.show' => 'One page template.',
+        'content-catalog-api.plugins.index' => 'Active plugins with their blocks and resources.',
+        'content-catalog-api.plugins.show' => 'One active plugin, by slug.',
+        'content-catalog-api.media.store' => 'Upload an image as multipart/form-data (file, optional alt and title). Use the returned id in media fields.',
+        'content-catalog-api.pages.store' => 'Create a page. Requires title, locale and blocks.',
+        'content-catalog-api.pages.replace' => 'Replace a page. Send the full page. Send the updated_at you read as if_updated_at; a 409 means it changed since.',
+        'content-catalog-api.pages.update' => 'Update the fields you send. Sending blocks replaces all blocks; keep a block\'s uuid to update it in place. Send the updated_at you read as if_updated_at; a 409 means it changed since.',
+        'content-catalog-api.resources.index' => 'All records of a plugin resource.',
+        'content-catalog-api.resources.store' => 'Create a record. Requires every required field without a default.',
+        'content-catalog-api.resources.show' => 'One record.',
+        'content-catalog-api.resources.replace' => 'Replace a record. Send every required field. Send the updated_at you read as if_updated_at; a 409 means it changed since.',
+        'content-catalog-api.resources.update' => 'Update the fields you send. Send the updated_at you read as if_updated_at; a 409 means it changed since.',
+    ];
+
     public function __construct(
         private readonly ContentCatalogApiGuard $guard,
         private readonly ContentCatalogRequestLogger $logger,
@@ -69,7 +94,35 @@ final class ContentCatalogController
             'pages' => $this->allPages(),
             'plugins' => $this->plugins->all(),
             'templates' => $this->templates->all(),
+            'endpoints' => $this->endpoints(),
         ]);
+    }
+
+    /**
+     * @return list<array{method: string, path: string, description: ?string}>
+     */
+    private function endpoints(): array
+    {
+        $endpoints = [];
+
+        foreach (RouteRegistry::getRoutes()->getRoutes() as $route) {
+            /** @var Route $route */
+            $name = (string) $route->getName();
+
+            if (! str_starts_with($name, 'content-catalog-api.')) {
+                continue;
+            }
+
+            foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+                $endpoints[] = [
+                    'method' => $method,
+                    'path' => '/'.$route->uri(),
+                    'description' => self::ENDPOINT_DESCRIPTIONS[$name] ?? null,
+                ];
+            }
+        }
+
+        return $endpoints;
     }
 
     public function blocks(Request $request): JsonResponse
