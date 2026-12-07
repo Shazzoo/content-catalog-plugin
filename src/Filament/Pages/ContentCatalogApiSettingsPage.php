@@ -204,7 +204,6 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
 
         $endsAt = Js::from($settings->expires_at->getTimestampMs());
         $expired = Js::from(__('content-catalog-api::messages.access.turned_off'));
-        $until = e(__('content-catalog-api::messages.access.until', ['time' => $settings->expires_at->isoFormat('LLLL')]));
 
         return new HtmlString(<<<HTML
             <span
@@ -232,7 +231,7 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
                         this.remaining = Math.floor(seconds / 3600) + ':' + pad(Math.floor(seconds / 60) % 60) + ':' + pad(seconds % 60)
                     },
                 }"
-            ><span x-text="remaining" style="font-variant-numeric: tabular-nums; font-weight: 600"></span> <span style="opacity: 0.7">{$until}</span></span>
+            ><span x-text="remaining" style="font-variant-numeric: tabular-nums; font-weight: 600"></span></span>
             HTML);
     }
 

@@ -22,7 +22,6 @@ return [
         'hours' => 'hours',
         'turns_off_in' => 'Turns off in',
         'turned_off' => 'The API has been turned off.',
-        'until' => '(at :time)',
     ],
 
     'key' => [

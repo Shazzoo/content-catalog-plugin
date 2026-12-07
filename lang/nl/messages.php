@@ -21,7 +21,6 @@ return [
         'hours' => 'uur',
         'turns_off_in' => 'Gaat uit over',
         'turned_off' => 'De API is uitgezet.',
-        'until' => '(op :time)',
     ],
 
     'key' => [
