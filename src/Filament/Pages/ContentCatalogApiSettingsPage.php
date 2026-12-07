@@ -227,7 +227,12 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
 
     private function ownAccess(): ContentCatalogApiKey
     {
-        return ContentCatalogApiKey::forUser(auth()->user());
+        $access = ContentCatalogApiKey::forUser(auth()->user());
+
+        // Switches the API off when the timer ran out, so the form shows it.
+        $access->isAvailable();
+
+        return $access;
     }
 
     private function ownApiKey(): ?ContentCatalogApiKey

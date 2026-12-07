@@ -2,7 +2,6 @@
 
 namespace Shazzoo\ContentCatalogApi\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -95,15 +94,28 @@ final class ContentCatalogApiKey extends Model
     }
 
     /**
+     * Switches the API off for every admin whose timer ran out, so their
+     * switch on the settings page shows it as off.
+     */
+    public static function turnOffExpired(): void
+    {
+        self::query()
+            ->where('enabled', true)
+            ->where('expires_at', '<=', now())
+            ->update(['enabled' => false]);
+    }
+
+    /**
      * Whether the API is on for at least one admin. While it is off for
      * everyone, the API answers 404 to every request.
      */
     public static function anyEnabled(): bool
     {
+        self::turnOffExpired();
+
         return self::query()
             ->where('enabled', true)
             ->whereNotNull('key_hash')
-            ->where(fn (Builder $query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->exists();
     }
 

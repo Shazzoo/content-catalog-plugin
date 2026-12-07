@@ -125,6 +125,31 @@ it('turns the API off for one admin when their own timer runs out', function ():
     expect(ContentCatalogApiKey::forUser($ada)->enabled)->toBeFalse();
 });
 
+it('switches the API off once the timer of the last admin ran out', function (): void {
+    $ada = contentCatalogAdmin();
+    $key = enabledContentCatalogKey($ada);
+
+    $this->travel(25)->hours();
+
+    $this->withToken($key)->getJson('/api/content-catalog/templates')->assertNotFound();
+
+    expect(ContentCatalogApiKey::query()->where('user_id', $ada->getKey())->sole()->enabled)->toBeFalse();
+});
+
+it('shows the switch as off on the settings page once the timer ran out', function (): void {
+    $ada = contentCatalogAdmin();
+    enabledContentCatalogKey($ada);
+
+    $this->travel(25)->hours();
+    $this->actingAs($ada);
+
+    Livewire::test(ContentCatalogApiSettingsPage::class)
+        ->assertSet('data.enabled', false)
+        ->assertDontSee(__('content-catalog-api::messages.access.turns_off_in'));
+
+    expect(ContentCatalogApiKey::query()->where('user_id', $ada->getKey())->sole()->enabled)->toBeFalse();
+});
+
 it('lets an admin manage only their own key and switch on the settings page', function (): void {
     $ada = contentCatalogAdmin();
     $bob = contentCatalogAdmin();
