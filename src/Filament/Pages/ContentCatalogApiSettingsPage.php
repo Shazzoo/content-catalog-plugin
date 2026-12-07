@@ -22,7 +22,6 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Shazzoo\ContentCatalogApi\Models\ContentCatalogApiKey;
 use Shazzoo\ContentCatalogApi\Models\ContentCatalogApiRequestLog;
-use Shazzoo\ContentCatalogApi\Models\ContentCatalogApiSettings;
 
 final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasTable
 {
@@ -47,7 +46,7 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
 
     public function mount(): void
     {
-        $this->fillForm(ContentCatalogApiSettings::current());
+        $this->fillForm($this->ownAccess());
     }
 
     public static function canAccess(): bool
@@ -89,11 +88,11 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
                                     ]),
                                 Placeholder::make('turns_off_at')
                                     ->label(__('content-catalog-api::messages.access.turns_off_in'))
-                                    ->content(fn (): ?HtmlString => $this->countdown(ContentCatalogApiSettings::current()))
+                                    ->content(fn (): ?HtmlString => $this->countdown($this->ownAccess()))
                                     ->visible(function (): bool {
-                                        $settings = ContentCatalogApiSettings::current();
+                                        $access = $this->ownAccess();
 
-                                        return $settings->enabled && $settings->expires_at !== null;
+                                        return $access->enabled && $access->expires_at !== null;
                                     }),
                             ]),
                         Section::make(__('content-catalog-api::messages.key.heading'))
@@ -106,7 +105,7 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
                                         : __('content-catalog-api::messages.key.none')),
                                 Placeholder::make('key_created_at')
                                     ->label(__('content-catalog-api::messages.key.created_at'))
-                                    ->content(fn (): ?string => $this->ownApiKey()?->created_at?->isoFormat('LLLL'))
+                                    ->content(fn (): ?string => $this->ownApiKey()?->key_created_at?->isoFormat('LLLL'))
                                     ->visible(fn (): bool => $this->ownApiKey() !== null),
                                 Placeholder::make('key_last_used_at')
                                     ->label(__('content-catalog-api::messages.key.last_used'))
@@ -121,23 +120,23 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
     public function save(): void
     {
         $data = $this->form->getState();
-        $settings = ContentCatalogApiSettings::current();
-        $wasEnabled = $settings->enabled;
+        $access = $this->ownAccess();
+        $wasEnabled = $access->enabled;
 
-        $settings->disable_after_enabled = (bool) $data['turn_off_after'];
-        $settings->disable_after_hours = $settings->disable_after_enabled
+        $access->disable_after_enabled = (bool) $data['turn_off_after'];
+        $access->disable_after_hours = $access->disable_after_enabled
             ? (int) $data['turn_off_after_hours']
             : null;
 
         if (! $data['enabled']) {
-            $settings->disable();
+            $access->disable();
         } elseif (! $wasEnabled) {
-            $settings->enable();
+            $access->enable();
         }
 
-        $settings->save();
+        $access->save();
 
-        $this->fillForm($settings);
+        $this->fillForm($access);
 
         Notification::make()
             ->title(__('content-catalog-api::messages.notifications.saved'))
@@ -226,18 +225,25 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
         ];
     }
 
-    private function ownApiKey(): ?ContentCatalogApiKey
+    private function ownAccess(): ContentCatalogApiKey
     {
-        return ContentCatalogApiKey::findFor(auth()->user());
+        return ContentCatalogApiKey::forUser(auth()->user());
     }
 
-    private function countdown(ContentCatalogApiSettings $settings): ?HtmlString
+    private function ownApiKey(): ?ContentCatalogApiKey
     {
-        if ($settings->expires_at === null) {
+        $access = $this->ownAccess();
+
+        return $access->hasKey() ? $access : null;
+    }
+
+    private function countdown(ContentCatalogApiKey $access): ?HtmlString
+    {
+        if ($access->expires_at === null) {
             return null;
         }
 
-        $endsAt = Js::from($settings->expires_at->getTimestampMs());
+        $endsAt = Js::from($access->expires_at->getTimestampMs());
         $expired = Js::from(__('content-catalog-api::messages.access.turned_off'));
 
         return new HtmlString(<<<HTML
@@ -270,12 +276,12 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
             HTML);
     }
 
-    private function fillForm(ContentCatalogApiSettings $settings): void
+    private function fillForm(ContentCatalogApiKey $access): void
     {
         $this->form->fill([
-            'enabled' => $settings->enabled,
-            'turn_off_after' => $settings->disable_after_enabled,
-            'turn_off_after_hours' => $settings->disable_after_hours ?? 24,
+            'enabled' => $access->enabled,
+            'turn_off_after' => $access->disable_after_enabled,
+            'turn_off_after_hours' => $access->disable_after_hours ?? 24,
         ]);
     }
 }

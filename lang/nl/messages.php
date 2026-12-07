@@ -13,9 +13,9 @@ return [
 
     'access' => [
         'heading' => 'Toegang',
-        'description' => 'De API staat standaard uit. Zet hem alleen aan zolang een koppeling toegang nodig heeft.',
-        'enabled' => 'Content Catalog API aanzetten',
-        'enabled_hint' => 'Er is altijd een geldige API-key nodig.',
+        'description' => 'Geldt alleen voor jouw API-key. De API staat standaard uit; zet hem alleen aan zolang een koppeling toegang nodig heeft.',
+        'enabled' => 'API aanzetten voor mijn key',
+        'enabled_hint' => 'De keys van andere beheerders hebben hun eigen schakelaar.',
         'turn_off_after' => 'Uitzetten na',
         'turn_off_after_hint' => 'Telt vanaf het moment dat je de API aanzet.',
         'hours' => 'uur',

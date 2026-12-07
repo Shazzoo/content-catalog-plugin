@@ -8,31 +8,34 @@ It can read everything below and write pages and plugin resources.
 
 1. Install the package and activate **Content Catalog API** under
    Plugins in the admin. Activating runs the migrations.
-2. Open **Plugins → Content Catalog API**, turn the API on and click
-   **Create API key**. The key is shown once; only a hash is stored.
-3. The API turns itself off 24 hours after you enable it. Change the number
-   of hours under **Turn off after**, or switch that off to keep the API on.
+2. Open **Plugins → Content Catalog API**, click **Create API key** and turn
+   the API on for your key. The key is shown once; only a hash is stored.
+3. The API turns itself off for your key 24 hours after you enable it. Change
+   the number of hours under **Turn off after**, or switch that off to keep it
+   on.
 
-### API keys per admin
+### Access per admin
 
-Every admin has their own key. On the settings page an admin sees only their
-own key, with when it was created and last used, and can create, rotate or
-revoke it. Rotating or revoking stops that admin's previous key at once; the
-keys of other admins keep working. A key stops working as well when its
-owner is no longer an admin or is deleted.
+Every admin has their own key, their own on/off switch and their own timer.
+On the settings page an admin sees and changes only their own: turning the API
+on, off or letting it run out affects only their key. Rotating or revoking
+stops that admin's previous key at once; the keys of other admins keep
+working. A key stops working as well when its owner is no longer an admin or
+is deleted.
 
 The same page lists every request: time, operation, the admin whose key was
 used, the last four characters of that key, IP address and the `purpose` the
 caller gave.
 
-### Upgrading from 1.6 or earlier
+### Upgrading
 
-Version 1.7 drops the single shared API key. The upgrade migration deletes it,
-so integrations that use it get `401` from then on. Every admin who needs
-access creates their own key on the settings page.
+**From 1.7.** The site-wide switch and timer are gone. After the upgrade the
+API is off for every key; each admin turns it on again for their own key. Keys
+keep working once their owner has done so.
 
-Existing sites keep their *Turn off after* setting; only new installs start
-with 24 hours.
+**From 1.6 or earlier.** The single shared API key is dropped as well, so
+integrations that use it get `401` from then on. Every admin who needs access
+creates their own key and turns the API on for it.
 
 ## Authentication and limits
 
@@ -44,8 +47,10 @@ Authorization: Bearer <api key>
 Accept: application/json
 ```
 
-- While the API is off, every endpoint returns `404`.
+- While the API is off for every admin, every endpoint returns `404`.
 - A missing, wrong or revoked key returns `401`.
+- A valid key whose owner has the API off, or whose timer ran out, returns
+  `404`.
 - Each IP address gets 60 requests per minute. After that the API returns `429`.
 - Responses carry `Cache-Control: no-store, private`.
 
@@ -450,7 +455,7 @@ Fetch it again and retry.
 | Status | When |
 | --- | --- |
 | `401` | Missing, wrong or revoked API key, or a key of a user who is no longer admin |
-| `404` | API off, unknown page, template, plugin, resource or record, or a resource without a table |
+| `404` | API off for every admin or for this key, unknown page, template, plugin, resource or record, or a resource without a table |
 | `405` | `POST` to a resource that cannot be created |
 | `409` | `if_updated_at` does not match |
 | `422` | Validation failed; `errors` maps each field path to its messages |

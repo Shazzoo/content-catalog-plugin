@@ -14,9 +14,9 @@ return [
 
     'access' => [
         'heading' => 'Access',
-        'description' => 'The API is disabled by default. Enable it only while an integration needs access.',
-        'enabled' => 'Enable Content Catalog API',
-        'enabled_hint' => 'A valid API key is always required.',
+        'description' => 'Applies to your API key only. The API is disabled by default; enable it only while an integration needs access.',
+        'enabled' => 'Enable the API for my key',
+        'enabled_hint' => 'Keys of other admins have their own switch.',
         'turn_off_after' => 'Turn off after',
         'turn_off_after_hint' => 'Counts from when you enable the API.',
         'hours' => 'hours',
