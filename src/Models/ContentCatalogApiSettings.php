@@ -3,7 +3,6 @@
 namespace Shazzoo\ContentCatalogApi\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 
 final class ContentCatalogApiSettings extends Model
 {
@@ -19,7 +18,8 @@ final class ContentCatalogApiSettings extends Model
     public $incrementing = false;
 
     protected $attributes = [
-        'disable_after_enabled' => false,
+        'disable_after_enabled' => true,
+        'disable_after_hours' => 24,
         'enabled' => false,
     ];
 
@@ -30,7 +30,6 @@ final class ContentCatalogApiSettings extends Model
             'disable_after_hours' => 'integer',
             'enabled' => 'boolean',
             'expires_at' => 'datetime',
-            'last_rotated_at' => 'datetime',
         ];
     }
 
@@ -56,7 +55,7 @@ final class ContentCatalogApiSettings extends Model
 
     public function isAvailable(): bool
     {
-        if (! $this->enabled || blank($this->api_key_hash)) {
+        if (! $this->enabled) {
             return false;
         }
 
@@ -67,28 +66,6 @@ final class ContentCatalogApiSettings extends Model
         }
 
         return true;
-    }
-
-    public function hasValidKey(?string $key): bool
-    {
-        if (blank($key) || blank($this->api_key_hash)) {
-            return false;
-        }
-
-        return hash_equals($this->api_key_hash, hash('sha256', $key));
-    }
-
-    public function rotateApiKey(): string
-    {
-        $key = 'cca_'.Str::random(64);
-
-        $this->forceFill([
-            'api_key_hash' => hash('sha256', $key),
-            'api_key_last_four' => substr($key, -4),
-            'last_rotated_at' => now(),
-        ])->save();
-
-        return $key;
     }
 
     public function enable(): void

@@ -20,6 +20,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
+use Shazzoo\ContentCatalogApi\Models\ContentCatalogApiKey;
 use Shazzoo\ContentCatalogApi\Models\ContentCatalogApiRequestLog;
 use Shazzoo\ContentCatalogApi\Models\ContentCatalogApiSettings;
 
@@ -61,8 +62,6 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
 
     public function form(Schema $schema): Schema
     {
-        $settings = ContentCatalogApiSettings::current();
-
         return $schema
             ->schema([
                 Grid::make(['default' => 1, 'lg' => 2])
@@ -102,12 +101,17 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
                             ->schema([
                                 Placeholder::make('current_key')
                                     ->label(__('content-catalog-api::messages.key.current'))
-                                    ->content($settings->api_key_last_four
-                                        ? __('content-catalog-api::messages.key.ends_in', ['digits' => $settings->api_key_last_four])
+                                    ->content(fn (): string => ($apiKey = $this->ownApiKey())
+                                        ? __('content-catalog-api::messages.key.ends_in', ['digits' => $apiKey->last_four])
                                         : __('content-catalog-api::messages.key.none')),
-                                Placeholder::make('last_rotated_at')
-                                    ->label(__('content-catalog-api::messages.key.last_rotated'))
-                                    ->content($settings->last_rotated_at?->isoFormat('LLLL') ?? __('content-catalog-api::messages.key.never')),
+                                Placeholder::make('key_created_at')
+                                    ->label(__('content-catalog-api::messages.key.created_at'))
+                                    ->content(fn (): ?string => $this->ownApiKey()?->created_at?->isoFormat('LLLL'))
+                                    ->visible(fn (): bool => $this->ownApiKey() !== null),
+                                Placeholder::make('key_last_used_at')
+                                    ->label(__('content-catalog-api::messages.key.last_used'))
+                                    ->content(fn (): string => $this->ownApiKey()?->last_used_at?->isoFormat('LLLL') ?? __('content-catalog-api::messages.key.never'))
+                                    ->visible(fn (): bool => $this->ownApiKey() !== null),
                             ]),
                     ]),
             ])
@@ -143,13 +147,24 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
 
     public function rotateApiKey(): void
     {
-        $this->newApiKey = ContentCatalogApiSettings::current()->rotateApiKey();
+        $this->newApiKey = ContentCatalogApiKey::issueFor(auth()->user());
 
         Notification::make()
             ->title(__('content-catalog-api::messages.notifications.rotated'))
             ->body(__('content-catalog-api::messages.notifications.rotated_body'))
             ->warning()
             ->persistent()
+            ->send();
+    }
+
+    public function revokeApiKey(): void
+    {
+        ContentCatalogApiKey::revokeFor(auth()->user());
+        $this->newApiKey = null;
+
+        Notification::make()
+            ->title(__('content-catalog-api::messages.notifications.revoked'))
+            ->success()
             ->send();
     }
 
@@ -165,12 +180,13 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
     public function table(Table $table): Table
     {
         return $table
-            ->query(ContentCatalogApiRequestLog::query())
+            ->query(ContentCatalogApiRequestLog::query()->with('user'))
             ->defaultSort('requested_at', 'desc')
             ->columns([
                 TextColumn::make('requested_at')->label(__('content-catalog-api::messages.logs.used_at'))->dateTime()->sortable(),
                 TextColumn::make('purpose')->label(__('content-catalog-api::messages.logs.purpose'))->placeholder('—')->searchable(),
                 TextColumn::make('operation')->label(__('content-catalog-api::messages.logs.operation'))->badge(),
+                TextColumn::make('user.name')->label(__('content-catalog-api::messages.logs.user'))->placeholder('—'),
                 TextColumn::make('api_key_last_four')->label(__('content-catalog-api::messages.logs.api_key'))->prefix('…')->placeholder('—'),
                 TextColumn::make('ip_address')->label(__('content-catalog-api::messages.logs.ip_address'))->searchable(),
                 TextColumn::make('user_agent')
@@ -183,17 +199,36 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('createApiKey')
+                ->label(__('content-catalog-api::messages.actions.create'))
+                ->icon('heroicon-o-key')
+                ->visible(fn (): bool => $this->ownApiKey() === null)
+                ->action('rotateApiKey'),
             Action::make('rotateApiKey')
                 ->label(__('content-catalog-api::messages.actions.rotate'))
                 ->icon('heroicon-o-arrow-path')
                 ->requiresConfirmation()
                 ->modalDescription(__('content-catalog-api::messages.actions.rotate_confirmation'))
+                ->visible(fn (): bool => $this->ownApiKey() !== null)
                 ->action('rotateApiKey'),
+            Action::make('revokeApiKey')
+                ->label(__('content-catalog-api::messages.actions.revoke'))
+                ->icon('heroicon-o-trash')
+                ->color('danger')
+                ->requiresConfirmation()
+                ->modalDescription(__('content-catalog-api::messages.actions.revoke_confirmation'))
+                ->visible(fn (): bool => $this->ownApiKey() !== null)
+                ->action('revokeApiKey'),
             Action::make('save')
                 ->label(__('content-catalog-api::messages.actions.save'))
                 ->action('save')
                 ->keyBindings(['command+s', 'ctrl+s']),
         ];
+    }
+
+    private function ownApiKey(): ?ContentCatalogApiKey
+    {
+        return ContentCatalogApiKey::findFor(auth()->user());
     }
 
     private function countdown(ContentCatalogApiSettings $settings): ?HtmlString
@@ -240,7 +275,7 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
         $this->form->fill([
             'enabled' => $settings->enabled,
             'turn_off_after' => $settings->disable_after_enabled,
-            'turn_off_after_hours' => $settings->disable_after_hours,
+            'turn_off_after_hours' => $settings->disable_after_hours ?? 24,
         ]);
     }
 }

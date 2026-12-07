@@ -26,11 +26,12 @@ return [
 
     'key' => [
         'heading' => 'API key',
-        'description' => 'Requests must send this key. Rotating it invalidates the previous key immediately.',
-        'current' => 'Current API key',
+        'description' => 'Your own key. Every admin has one; the request log shows whose key was used. Rotating it invalidates your previous key immediately.',
+        'current' => 'Your API key',
         'ends_in' => 'Ends in :digits',
-        'none' => 'No API key has been created yet.',
-        'last_rotated' => 'Last rotated',
+        'none' => 'You have no API key yet.',
+        'created_at' => 'Created',
+        'last_used' => 'Last used',
         'never' => 'Never',
     ],
 
@@ -53,22 +54,27 @@ return [
         'used_at' => 'Used at',
         'purpose' => 'Purpose',
         'operation' => 'What',
+        'user' => 'User',
         'api_key' => 'API key',
         'ip_address' => 'IP address',
         'user_agent' => 'User agent',
     ],
 
     'actions' => [
+        'create' => 'Create API key',
         'rotate' => 'Rotate API key',
-        'rotate_confirmation' => 'The existing key stops working immediately.',
+        'rotate_confirmation' => 'Your existing key stops working immediately.',
+        'revoke' => 'Revoke API key',
+        'revoke_confirmation' => 'Your key stops working immediately. Keys of other admins keep working.',
         'save' => 'Save settings',
         'copied' => 'Copied',
     ],
 
     'notifications' => [
         'saved' => 'Content Catalog API settings saved',
-        'rotated' => 'API key rotated',
+        'rotated' => 'API key created',
         'rotated_body' => 'Copy the new key now. It will not be shown again.',
+        'revoked' => 'API key revoked',
     ],
 
 ];

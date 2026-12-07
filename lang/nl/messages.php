@@ -25,11 +25,12 @@ return [
 
     'key' => [
         'heading' => 'API-key',
-        'description' => 'Verzoeken moeten deze key meesturen. Roteren maakt de vorige key direct ongeldig.',
-        'current' => 'Huidige API-key',
+        'description' => 'Je eigen key. Elke beheerder heeft er een; het verzoekenlog laat zien wiens key gebruikt is. Roteren maakt je vorige key direct ongeldig.',
+        'current' => 'Jouw API-key',
         'ends_in' => 'Eindigt op :digits',
-        'none' => 'Er is nog geen API-key aangemaakt.',
-        'last_rotated' => 'Laatst geroteerd',
+        'none' => 'Je hebt nog geen API-key.',
+        'created_at' => 'Aangemaakt',
+        'last_used' => 'Laatst gebruikt',
         'never' => 'Nooit',
     ],
 
@@ -52,22 +53,27 @@ return [
         'used_at' => 'Gebruikt op',
         'purpose' => 'Doel',
         'operation' => 'Wat',
+        'user' => 'Gebruiker',
         'api_key' => 'API-key',
         'ip_address' => 'IP-adres',
         'user_agent' => 'User-agent',
     ],
 
     'actions' => [
+        'create' => 'API-key aanmaken',
         'rotate' => 'API-key roteren',
-        'rotate_confirmation' => 'De huidige key werkt direct niet meer.',
+        'rotate_confirmation' => 'Je huidige key werkt direct niet meer.',
+        'revoke' => 'API-key intrekken',
+        'revoke_confirmation' => 'Je key werkt direct niet meer. De keys van andere beheerders blijven werken.',
         'save' => 'Instellingen opslaan',
         'copied' => 'Gekopieerd',
     ],
 
     'notifications' => [
         'saved' => 'Instellingen van de Content Catalog API opgeslagen',
-        'rotated' => 'API-key geroteerd',
+        'rotated' => 'API-key aangemaakt',
         'rotated_body' => 'Kopieer de nieuwe key nu. Hij wordt niet nog een keer getoond.',
+        'revoked' => 'API-key ingetrokken',
     ],
 
 ];

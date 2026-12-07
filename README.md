@@ -8,13 +8,31 @@ It can read everything below and write pages and plugin resources.
 
 1. Install the package and activate **Content Catalog API** under
    Plugins in the admin. Activating runs the migrations.
-2. Open **Plugins → Content Catalog API**, turn the API on and rotate an API
-   key. The key is shown once; only a hash is stored.
-3. Optionally set **Turn off after** a number of hours. The API switches itself
-   off when that time has passed.
+2. Open **Plugins → Content Catalog API**, turn the API on and click
+   **Create API key**. The key is shown once; only a hash is stored.
+3. The API turns itself off 24 hours after you enable it. Change the number
+   of hours under **Turn off after**, or switch that off to keep the API on.
 
-The same page lists every request: time, operation, the last four characters
-of the key, IP address and the `purpose` the caller gave.
+### API keys per admin
+
+Every admin has their own key. On the settings page an admin sees only their
+own key, with when it was created and last used, and can create, rotate or
+revoke it. Rotating or revoking stops that admin's previous key at once; the
+keys of other admins keep working. A key stops working as well when its
+owner is no longer an admin or is deleted.
+
+The same page lists every request: time, operation, the admin whose key was
+used, the last four characters of that key, IP address and the `purpose` the
+caller gave.
+
+### Upgrading from 1.6 or earlier
+
+Version 1.7 drops the single shared API key. The upgrade migration deletes it,
+so integrations that use it get `401` from then on. Every admin who needs
+access creates their own key on the settings page.
+
+Existing sites keep their *Turn off after* setting; only new installs start
+with 24 hours.
 
 ## Authentication and limits
 
@@ -26,8 +44,8 @@ Authorization: Bearer <api key>
 Accept: application/json
 ```
 
-- While the API is off or has no key, every endpoint returns `404`.
-- A missing or wrong key returns `401`.
+- While the API is off, every endpoint returns `404`.
+- A missing, wrong or revoked key returns `401`.
 - Each IP address gets 60 requests per minute. After that the API returns `429`.
 - Responses carry `Cache-Control: no-store, private`.
 
@@ -431,7 +449,7 @@ Fetch it again and retry.
 
 | Status | When |
 | --- | --- |
-| `401` | Missing or wrong API key |
+| `401` | Missing, wrong or revoked API key, or a key of a user who is no longer admin |
 | `404` | API off, unknown page, template, plugin, resource or record, or a resource without a table |
 | `405` | `POST` to a resource that cannot be created |
 | `409` | `if_updated_at` does not match |
@@ -448,4 +466,13 @@ Validation errors use Laravel's format, with dotted paths into blocks:
     "blocks.1.fields.categories": ["The selected value is invalid."]
   }
 }
+```
+
+## Tests
+
+The tests run inside a Content Studio Core site that has this package in
+`vendor`:
+
+```bash
+vendor/bin/pest vendor/shazzoo/content-catalog-plugin/tests
 ```

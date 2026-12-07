@@ -4,24 +4,28 @@ namespace Shazzoo\ContentCatalogApi\Support;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Shazzoo\ContentCatalogApi\Models\ContentCatalogApiKey;
 use Shazzoo\ContentCatalogApi\Models\ContentCatalogApiSettings;
 
 final class ContentCatalogApiGuard
 {
-    public function authorize(Request $request): ContentCatalogApiSettings
+    public function authorize(Request $request): ContentCatalogApiKey
     {
         $key = 'content-catalog-api:'.$request->ip();
 
         abort_if(RateLimiter::tooManyAttempts($key, 60), 429);
         RateLimiter::hit($key, 60);
 
-        $settings = ContentCatalogApiSettings::current();
+        abort_unless(ContentCatalogApiSettings::current()->isAvailable(), 404);
 
-        abort_unless($settings->isAvailable(), 404);
-        abort_unless($settings->hasValidKey($request->bearerToken()), 401);
+        $apiKey = ContentCatalogApiKey::findByPlainKey($request->bearerToken());
 
-        $request->attributes->set('content_catalog_api_settings', $settings);
+        abort_if($apiKey === null, 401);
 
-        return $settings;
+        $apiKey->forceFill(['last_used_at' => now()])->save();
+
+        $request->attributes->set('content_catalog_api_key', $apiKey);
+
+        return $apiKey;
     }
 }

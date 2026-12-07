@@ -3,17 +3,17 @@
 namespace Shazzoo\ContentCatalogApi\Support;
 
 use Illuminate\Http\Request;
+use Shazzoo\ContentCatalogApi\Models\ContentCatalogApiKey;
 use Shazzoo\ContentCatalogApi\Models\ContentCatalogApiRequestLog;
-use Shazzoo\ContentCatalogApi\Models\ContentCatalogApiSettings;
 
 final class ContentCatalogRequestLogger
 {
     public function log(Request $request, string $operation): void
     {
-        $settings = $request->attributes->get('content_catalog_api_settings');
+        $apiKey = $request->attributes->get('content_catalog_api_key');
 
-        if (! $settings instanceof ContentCatalogApiSettings) {
-            $settings = ContentCatalogApiSettings::current();
+        if (! $apiKey instanceof ContentCatalogApiKey) {
+            $apiKey = null;
         }
 
         $purpose = $request->input('purpose', $request->query('purpose'));
@@ -21,7 +21,8 @@ final class ContentCatalogRequestLogger
         ContentCatalogApiRequestLog::query()->create([
             'operation' => $operation,
             'purpose' => filled($purpose) ? str((string) $purpose)->limit(255)->toString() : null,
-            'api_key_last_four' => $settings->api_key_last_four,
+            'user_id' => $apiKey?->user_id,
+            'api_key_last_four' => $apiKey?->last_four,
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
             'request_path' => $request->path(),
