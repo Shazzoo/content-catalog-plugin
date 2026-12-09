@@ -58,6 +58,21 @@ return [
         'api_key' => 'API key',
         'ip_address' => 'IP address',
         'user_agent' => 'User agent',
+        'from' => 'From',
+        'until' => 'Until',
+    ],
+
+    'operations' => [
+        'read' => 'Content read',
+        'plugins_read' => 'Plugins read',
+        'resource_read' => 'Plugin data read',
+        'page_create' => 'Page created',
+        'page_replace' => 'Page replaced',
+        'page_update' => 'Page updated',
+        'resource_create' => 'Plugin data created',
+        'resource_replace' => 'Plugin data replaced',
+        'resource_update' => 'Plugin data updated',
+        'media_create' => 'Image uploaded',
     ],
 
     'actions' => [

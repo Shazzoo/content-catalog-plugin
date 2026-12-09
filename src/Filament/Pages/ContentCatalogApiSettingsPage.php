@@ -3,6 +3,7 @@
 namespace Shazzoo\ContentCatalogApi\Filament\Pages;
 
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -17,7 +18,11 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Shazzoo\ContentCatalogApi\Models\ContentCatalogApiKey;
@@ -184,7 +189,11 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
             ->columns([
                 TextColumn::make('requested_at')->label(__('content-catalog-api::messages.logs.used_at'))->dateTime()->sortable(),
                 TextColumn::make('purpose')->label(__('content-catalog-api::messages.logs.purpose'))->placeholder('—')->searchable(),
-                TextColumn::make('operation')->label(__('content-catalog-api::messages.logs.operation'))->badge(),
+                TextColumn::make('operation')
+                    ->label(__('content-catalog-api::messages.logs.operation'))
+                    ->formatStateUsing(fn (string $state): string => ContentCatalogApiRequestLog::operationLabel($state))
+                    ->description(fn (ContentCatalogApiRequestLog $record): ?string => $record->request_path ? '/'.$record->request_path : null)
+                    ->badge(),
                 TextColumn::make('user.name')->label(__('content-catalog-api::messages.logs.user'))->placeholder('—'),
                 TextColumn::make('api_key_last_four')->label(__('content-catalog-api::messages.logs.api_key'))->prefix('…')->placeholder('—'),
                 TextColumn::make('ip_address')->label(__('content-catalog-api::messages.logs.ip_address'))->searchable(),
@@ -192,6 +201,31 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
                     ->label(__('content-catalog-api::messages.logs.user_agent'))
                     ->limit(60)
                     ->tooltip(fn (ContentCatalogApiRequestLog $record): ?string => $record->user_agent),
+            ])
+            ->filters([
+                Filter::make('requested_at')
+                    ->schema([
+                        DatePicker::make('from')->label(__('content-catalog-api::messages.logs.from')),
+                        DatePicker::make('until')->label(__('content-catalog-api::messages.logs.until')),
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => $query
+                        ->when($data['from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('requested_at', '>=', $date))
+                        ->when($data['until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('requested_at', '<=', $date)))
+                    ->indicateUsing(fn (array $data): array => array_filter([
+                        'from' => filled($data['from'] ?? null) ? __('content-catalog-api::messages.logs.from').' '.Carbon::parse($data['from'])->isoFormat('LL') : null,
+                        'until' => filled($data['until'] ?? null) ? __('content-catalog-api::messages.logs.until').' '.Carbon::parse($data['until'])->isoFormat('LL') : null,
+                    ])),
+                SelectFilter::make('operation')
+                    ->label(__('content-catalog-api::messages.logs.operation'))
+                    ->multiple()
+                    ->options(collect(ContentCatalogApiRequestLog::OPERATIONS)
+                        ->mapWithKeys(fn (string $operation): array => [$operation => ContentCatalogApiRequestLog::operationLabel($operation)])
+                        ->all()),
+                SelectFilter::make('user')
+                    ->label(__('content-catalog-api::messages.logs.user'))
+                    ->relationship('user', 'name')
+                    ->searchable()
+                    ->preload(),
             ]);
     }
 

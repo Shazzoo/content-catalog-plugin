@@ -11,6 +11,24 @@ final class ContentCatalogApiRequestLog extends Model
 
     public const UPDATED_AT = null;
 
+    /**
+     * Every operation the controller logs.
+     *
+     * @var list<string>
+     */
+    public const OPERATIONS = [
+        'content-catalog.read',
+        'content-catalog.plugins.read',
+        'content-catalog.resource.read',
+        'content-catalog.page.create',
+        'content-catalog.page.replace',
+        'content-catalog.page.update',
+        'content-catalog.resource.create',
+        'content-catalog.resource.replace',
+        'content-catalog.resource.update',
+        'content-catalog.media.create',
+    ];
+
     protected $table = 'content_catalog_api_request_logs';
 
     protected $fillable = [
@@ -23,6 +41,16 @@ final class ContentCatalogApiRequestLog extends Model
         'user_agent',
         'user_id',
     ];
+
+    /**
+     * The readable label of an operation, or the operation itself when it has none.
+     */
+    public static function operationLabel(string $operation): string
+    {
+        $key = 'content-catalog-api::messages.operations.'.str_replace('.', '_', str($operation)->after('content-catalog.')->toString());
+
+        return trans()->has($key) ? __($key) : $operation;
+    }
 
     protected function casts(): array
     {
