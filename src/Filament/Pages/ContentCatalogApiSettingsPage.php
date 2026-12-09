@@ -198,7 +198,6 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
                         'update' => 'info',
                         default => 'gray',
                     })
-                    ->description(fn (ContentCatalogApiRequestLog $record): ?string => $record->request_path ? '/'.$record->request_path : null)
                     ->badge(),
                 TextColumn::make('user.name')->label(__('content-catalog-api::messages.logs.user'))->placeholder('—'),
                 TextColumn::make('api_key_last_four')->label(__('content-catalog-api::messages.logs.api_key'))->prefix('…')->placeholder('—'),
