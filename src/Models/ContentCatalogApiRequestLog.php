@@ -12,22 +12,12 @@ final class ContentCatalogApiRequestLog extends Model
     public const UPDATED_AT = null;
 
     /**
-     * Every operation the controller logs.
+     * The action at the end of every logged operation, such as the "create"
+     * of "content-catalog.page.create".
      *
      * @var list<string>
      */
-    public const OPERATIONS = [
-        'content-catalog.read',
-        'content-catalog.plugins.read',
-        'content-catalog.resource.read',
-        'content-catalog.page.create',
-        'content-catalog.page.replace',
-        'content-catalog.page.update',
-        'content-catalog.resource.create',
-        'content-catalog.resource.replace',
-        'content-catalog.resource.update',
-        'content-catalog.media.create',
-    ];
+    public const ACTIONS = ['read', 'create', 'replace', 'update'];
 
     protected $table = 'content_catalog_api_request_logs';
 
@@ -43,13 +33,21 @@ final class ContentCatalogApiRequestLog extends Model
     ];
 
     /**
-     * The readable label of an operation, or the operation itself when it has none.
+     * The action of an operation: its last segment.
      */
-    public static function operationLabel(string $operation): string
+    public static function action(string $operation): string
     {
-        $key = 'content-catalog-api::messages.operations.'.str_replace('.', '_', str($operation)->after('content-catalog.')->toString());
+        return str($operation)->afterLast('.')->toString();
+    }
 
-        return trans()->has($key) ? __($key) : $operation;
+    /**
+     * The short label of an action, or the action itself when it has none.
+     */
+    public static function actionLabel(string $action): string
+    {
+        $key = "content-catalog-api::messages.operations.{$action}";
+
+        return trans()->has($key) ? __($key) : $action;
     }
 
     protected function casts(): array

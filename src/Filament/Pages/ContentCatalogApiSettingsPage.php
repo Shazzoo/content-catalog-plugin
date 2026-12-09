@@ -191,7 +191,13 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
                 TextColumn::make('purpose')->label(__('content-catalog-api::messages.logs.purpose'))->placeholder('—')->searchable(),
                 TextColumn::make('operation')
                     ->label(__('content-catalog-api::messages.logs.operation'))
-                    ->formatStateUsing(fn (string $state): string => ContentCatalogApiRequestLog::operationLabel($state))
+                    ->formatStateUsing(fn (string $state): string => ContentCatalogApiRequestLog::actionLabel(ContentCatalogApiRequestLog::action($state)))
+                    ->color(fn (string $state): string => match (ContentCatalogApiRequestLog::action($state)) {
+                        'create' => 'success',
+                        'replace' => 'warning',
+                        'update' => 'info',
+                        default => 'gray',
+                    })
                     ->description(fn (ContentCatalogApiRequestLog $record): ?string => $record->request_path ? '/'.$record->request_path : null)
                     ->badge(),
                 TextColumn::make('user.name')->label(__('content-catalog-api::messages.logs.user'))->placeholder('—'),
@@ -215,12 +221,20 @@ final class ContentCatalogApiSettingsPage extends Page implements HasForms, HasT
                         'from' => filled($data['from'] ?? null) ? __('content-catalog-api::messages.logs.from').' '.Carbon::parse($data['from'])->isoFormat('LL') : null,
                         'until' => filled($data['until'] ?? null) ? __('content-catalog-api::messages.logs.until').' '.Carbon::parse($data['until'])->isoFormat('LL') : null,
                     ])),
-                SelectFilter::make('operation')
+                SelectFilter::make('action')
                     ->label(__('content-catalog-api::messages.logs.operation'))
                     ->multiple()
-                    ->options(collect(ContentCatalogApiRequestLog::OPERATIONS)
-                        ->mapWithKeys(fn (string $operation): array => [$operation => ContentCatalogApiRequestLog::operationLabel($operation)])
-                        ->all()),
+                    ->options(collect(ContentCatalogApiRequestLog::ACTIONS)
+                        ->mapWithKeys(fn (string $action): array => [$action => ContentCatalogApiRequestLog::actionLabel($action)])
+                        ->all())
+                    ->query(fn (Builder $query, array $data): Builder => $query->when(
+                        $data['values'] ?? [],
+                        fn (Builder $query, array $actions): Builder => $query->where(function (Builder $query) use ($actions): void {
+                            foreach ($actions as $action) {
+                                $query->orWhere('operation', 'like', "%.{$action}");
+                            }
+                        }),
+                    )),
                 SelectFilter::make('user')
                     ->label(__('content-catalog-api::messages.logs.user'))
                     ->relationship('user', 'name')

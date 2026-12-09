@@ -62,16 +62,10 @@ return [
     ],
 
     'operations' => [
-        'read' => 'Content gelezen',
-        'plugins_read' => 'Plugins gelezen',
-        'resource_read' => 'Plugingegevens gelezen',
-        'page_create' => 'Pagina aangemaakt',
-        'page_replace' => 'Pagina vervangen',
-        'page_update' => 'Pagina bijgewerkt',
-        'resource_create' => 'Plugingegevens aangemaakt',
-        'resource_replace' => 'Plugingegevens vervangen',
-        'resource_update' => 'Plugingegevens bijgewerkt',
-        'media_create' => 'Afbeelding geüpload',
+        'read' => 'Lezen',
+        'create' => 'Aanmaken',
+        'replace' => 'Vervangen',
+        'update' => 'Bijwerken',
     ],
 
     'actions' => [

@@ -36,35 +36,40 @@ function requestLog(Model $user, string $operation, string $requestedAt): Conten
     ]);
 }
 
-it('shows a readable label for every logged operation', function (): void {
-    $log = requestLog($this->ada, 'content-catalog.page.create', '2026-12-01 10:00:00');
+it('shows only the action of an operation as its label', function (): void {
+    $log = requestLog($this->ada, 'content-catalog.resource.update', '2026-12-01 10:00:00');
 
-    foreach (ContentCatalogApiRequestLog::OPERATIONS as $operation) {
-        expect(ContentCatalogApiRequestLog::operationLabel($operation))->not->toBe($operation);
+    foreach (ContentCatalogApiRequestLog::ACTIONS as $action) {
+        expect(ContentCatalogApiRequestLog::actionLabel($action))->not->toBe($action);
     }
 
     Livewire::test(ContentCatalogApiSettingsPage::class)
-        ->assertTableColumnFormattedStateSet('operation', __('content-catalog-api::messages.operations.page_create'), $log);
+        ->assertTableColumnFormattedStateSet('operation', __('content-catalog-api::messages.operations.update'), $log);
 });
 
-it('falls back to the raw operation when it has no label', function (): void {
-    expect(ContentCatalogApiRequestLog::operationLabel('content-catalog.something.new'))->toBe('content-catalog.something.new');
+it('falls back to the raw action when it has no label', function (): void {
+    expect(ContentCatalogApiRequestLog::actionLabel('archive'))->toBe('archive');
 });
 
-it('filters the request log by date, operation and user', function (): void {
+it('filters the request log by date, action and user', function (): void {
     $early = requestLog($this->ada, 'content-catalog.read', '2026-11-01 09:00:00');
     $created = requestLog($this->ada, 'content-catalog.page.create', '2026-12-01 10:00:00');
     $byBob = requestLog($this->bob, 'content-catalog.page.update', '2026-12-05 23:30:00');
+    $uploaded = requestLog($this->ada, 'content-catalog.media.create', '2026-12-06 08:00:00');
 
     Livewire::test(ContentCatalogApiSettingsPage::class)
-        ->assertCanSeeTableRecords([$early, $created, $byBob])
+        ->assertCanSeeTableRecords([$early, $created, $byBob, $uploaded])
         ->filterTable('requested_at', ['from' => '2026-12-01', 'until' => '2026-12-05'])
         ->assertCanSeeTableRecords([$created, $byBob])
-        ->assertCanNotSeeTableRecords([$early])
+        ->assertCanNotSeeTableRecords([$early, $uploaded])
         ->removeTableFilters()
-        ->filterTable('operation', ['content-catalog.page.create', 'content-catalog.page.update'])
-        ->assertCanSeeTableRecords([$created, $byBob])
-        ->assertCanNotSeeTableRecords([$early])
+        ->filterTable('action', ['create'])
+        ->assertCanSeeTableRecords([$created, $uploaded])
+        ->assertCanNotSeeTableRecords([$early, $byBob])
+        ->removeTableFilters()
+        ->filterTable('action', ['read', 'update'])
+        ->assertCanSeeTableRecords([$early, $byBob])
+        ->assertCanNotSeeTableRecords([$created, $uploaded])
         ->removeTableFilters()
         ->filterTable('user', $this->bob->getKey())
         ->assertCanSeeTableRecords([$byBob])
